@@ -1,0 +1,38 @@
+# DenseGRU on permutation composition: 4 layers of width 256; 50,000 steps, batch size 512.
+# 1. Prepare data: bash scripts/make_synthetic_datasets.sh
+# 2. Train: python -m pipet.train config=configs/perm_comp/dense_gru.yaml
+#    Compare learning rates 3e-4, 1e-3, 3e-3 on validation data; use a new name for each run.
+# 3. Validate: python -m pipet.eval_accuracy runs/dense_gru_permcomp_S5 --split validation
+# 4. Test: python -m pipet.eval_accuracy runs/dense_gru_permcomp_S5 --split test --steps STEP --per-position \
+#    --sources permutation_S5_L200_dense_V128_N2000_seed1_jsonl
+# Replace STEP with the selected checkpoint. For S3, change both dataset paths and the length-200 source.
+name: dense_gru_permcomp_S5
+dump_dir: runs
+seed: 0
+steps: 50000
+precision: fp32
+compile: false
+model:
+  name: dense_gru
+  dim: 256
+  n_layers: 4
+optim:
+  lr: 0.001
+  weight_decay: 0.1
+  warmup: 200
+  lr_min_ratio: 1.0e-06
+  clip: 10.0
+  lr_schedule: cosine
+data:
+  root_dir: data/synthetic
+  sources:
+    permutation_S5_L100_dense_V128_N1000000_seed0_jsonl: 1.0
+  file_format: synthetic
+  batch_size: 512
+  seq_len: 100
+  seed: 42
+  tokenizer:
+    path: data/synthetic/permutation_S5_L100_dense_V128_N1000000_seed0_jsonl/tokenizer.json
+logging:
+  freq: 10
+  save_freq: 5000

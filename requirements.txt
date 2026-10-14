@@ -1,0 +1,6 @@
+torch>=2.4
+numpy
+omegaconf>=2.3
+tokenizers
+pyarrow
+huggingface_hub

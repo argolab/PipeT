@@ -1,0 +1,55 @@
+# PipeT on SlimPajama: model size r2, 40 tokens per parameter.
+# 1. Prepare data: python scripts/prepare_slimpajama.py
+# 2. Train: python -m pipet.train config=configs/slimpajama/pipet_r2.yaml
+# 3. Read val_loss in runs/pipet_r2/metrics.jsonl.
+# Increase the learning rate at the start, hold steady, then reduce over the last 20% of steps.
+name: pipet_r2
+dump_dir: runs
+seed: 41
+steps: 31740
+precision: fp32
+model:
+  name: pipet
+  dim: 320
+  n_layers: 7
+  n_heads: 5
+  ffn_dim: 1459
+  chunk_size: 16
+optim:
+  lr: 0.00089443
+  weight_decay: 0.01
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-08
+  warmup: 635
+  lr_min_ratio: 0.0
+  clip: 1.0
+  lr_schedule: wsd
+  wsd_decay_frac: 0.2
+  wsd_decay_kind: cosine
+  grad_spike_threshold: 1000.0
+  max_consecutive_skips: 50
+data:
+  root_dir: data/slimpajama
+  sources:
+    train: 1.0
+  file_format: parquet
+  batch_size: 32
+  seq_len: 512
+  seed: 42
+  add_bos: true
+  add_eos: true
+  val_lines: 400
+  prefetch_size: 64
+  tokenizer:
+    path: data/slimpajama/tokenizer_bpe1000.json
+logging:
+  freq: 10
+  save_freq: 1587
+  keep_last: 3
+  keep_every: 6348
+eval:
+  freq: 793
+  tokens: 1048576
+  sources:
+    val: 1.0

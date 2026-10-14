@@ -1,0 +1,55 @@
+# Transformer++ on SlimPajama: shorter run, ending at step 30520.
+# 1. Train configs/slimpajama/transformer_pp_r5.yaml until the checkpoint below is saved.
+# 2. Use a new directory: mkdir -p runs/transformer_pp_r5_d10
+# 3. Copy: cp runs/transformer_pp_r5/checkpoint_step_24416.pt runs/transformer_pp_r5_d10/
+# 4. Resume: python -m pipet.train config=configs/slimpajama/transformer_pp_r5_d10.yaml
+# Keep the base run's GPU count and batch size. Reduce the learning rate over the last 20% of steps.
+name: transformer_pp_r5_d10
+dump_dir: runs
+seed: 41
+steps: 30520
+precision: fp32
+model:
+  name: transformer_pp
+  dim: 640
+  n_layers: 15
+  n_heads: 10
+  ffn_dim: 2596
+optim:
+  lr: 0.00063246
+  weight_decay: 0.01
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-08
+  warmup: 610
+  lr_min_ratio: 0.0
+  clip: 1.0
+  lr_schedule: wsd
+  wsd_decay_frac: 0.2
+  wsd_decay_kind: cosine
+  grad_spike_threshold: 1000.0
+  max_consecutive_skips: 50
+data:
+  root_dir: data/slimpajama
+  sources:
+    train: 1.0
+  file_format: parquet
+  batch_size: 64
+  seq_len: 512
+  seed: 42
+  add_bos: true
+  add_eos: true
+  val_lines: 400
+  prefetch_size: 64
+  tokenizer:
+    path: data/slimpajama/tokenizer_bpe1000.json
+logging:
+  freq: 10
+  save_freq: 1526
+  keep_last: 3
+  keep_every: 6104
+eval:
+  freq: 763
+  tokens: 1048576
+  sources:
+    val: 1.0

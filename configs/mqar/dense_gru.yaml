@@ -1,0 +1,40 @@
+# DenseGRU on MQAR: 4 layers of width 416; 50,000 steps, batch size 512.
+# Default data: length 256, 16 key/value pairs, 128 possible keys and 128 possible values.
+# 1. Prepare data: bash scripts/make_synthetic_datasets.sh
+# 2. Train: python -m pipet.train config=configs/mqar/dense_gru.yaml
+#    Use optim.lr=3e-3; use 1e-2 for 8 or 64 pairs. Change both dataset paths to use another pair count.
+# 3. Validate: python -m pipet.eval_accuracy runs/dense_gru_mqar_D16 --split validation
+# 4. Test: python -m pipet.eval_accuracy runs/dense_gru_mqar_D16 --split test --steps STEP --per-position
+# Replace STEP with the selected checkpoint. Repeat with seed=0 through seed=4 and unique run names.
+# Width 416 matches about 4.3M parameters in the other models.
+# For the width comparison, set model.dim=64, 128, or 256; use optim.lr=1e-2 for 64 or 128.
+name: dense_gru_mqar_D16
+dump_dir: runs
+seed: 0
+steps: 50000
+precision: fp32
+compile: false
+model:
+  name: dense_gru
+  dim: 416
+  n_layers: 4
+optim:
+  lr: 0.003
+  weight_decay: 0.1
+  warmup: 200
+  lr_min_ratio: 1.0e-06
+  clip: 10.0
+  lr_schedule: cosine
+data:
+  root_dir: data/synthetic
+  sources:
+    MQAR_paper_L256_V128_D16_N1002000_a0.1_seed0_jsonl: 1.0
+  file_format: synthetic
+  batch_size: 512
+  seq_len: 256
+  seed: 42
+  tokenizer:
+    path: data/synthetic/MQAR_paper_L256_V128_D16_N1002000_a0.1_seed0_jsonl/tokenizer.json
+logging:
+  freq: 10
+  save_freq: 5000

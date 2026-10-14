@@ -1,0 +1,43 @@
+# PipeT on MQAR: 4 layers of width 256; 50,000 steps, batch size 512.
+# Default data: length 256, 16 key/value pairs, 128 possible keys and 128 possible values.
+# 1. Prepare data: bash scripts/make_synthetic_datasets.sh
+# 2. Train: python -m pipet.train config=configs/mqar/pipet.yaml
+#    Use optim.lr=3e-4; use 1e-3 for 64 pairs. Change both dataset paths to use another pair count.
+# 3. Validate: python -m pipet.eval_accuracy runs/pipet_mqar_D16 --split validation
+# 4. Test: python -m pipet.eval_accuracy runs/pipet_mqar_D16 --split test --steps STEP --per-position
+# Replace STEP with the selected checkpoint. Repeat with seed=0 through seed=4 and unique run names.
+name: pipet_mqar_D16
+dump_dir: runs
+seed: 0
+steps: 50000
+precision: bf16
+compile: false
+model:
+  name: pipet
+  dim: 256
+  n_layers: 4
+  n_heads: 4
+  ffn_dim: 1024
+  chunk_size: 16
+  compile_steps: true
+  compile_mode: reduce-overhead
+optim:
+  lr: 0.0003
+  weight_decay: 0.1
+  warmup: 200
+  lr_min_ratio: 1.0e-06
+  clip: 10.0
+  lr_schedule: cosine
+data:
+  root_dir: data/synthetic
+  sources:
+    MQAR_paper_L256_V128_D16_N1002000_a0.1_seed0_jsonl: 1.0
+  file_format: synthetic
+  batch_size: 512
+  seq_len: 256
+  seed: 42
+  tokenizer:
+    path: data/synthetic/MQAR_paper_L256_V128_D16_N1002000_a0.1_seed0_jsonl/tokenizer.json
+logging:
+  freq: 10
+  save_freq: 5000

@@ -148,4 +148,7 @@ input sequence; predicted answers are not fed back into the model.
 | `data_generators/`, `scripts/` | Data preparation |
 | `configs/` | Experiment settings |
 
-This code was adapted from Meta's [Lingua](https://github.com/facebookresearch/lingua) repository.
+## License
+
+Parts of this code were adapted from Meta's [Lingua](https://github.com/facebookresearch/lingua) repository,
+which is distributed under the BSD 3-Clause License.

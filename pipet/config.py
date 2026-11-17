@@ -25,7 +25,8 @@ class ModelConfig:
     max_seqlen: int = 512  # position table length; the trainer sets it to data.seq_len
     norm_eps: float = 1e-5
     rope_theta: float = 10000.0
-    # PipeT step settings (ignored by the other models)
+    # PipeT settings (ignored by the other models)
+    readout_layer: int = 1  # layer at which a stream predicts its token; the previous token enters one layer below
     chunk_size: int = 16  # steps compiled together
     checkpoint_chunks: bool = False  # recompute chunks during backward to save memory
     compile_steps: Optional[bool] = None  # compile groups of steps (None: enabled on CUDA)

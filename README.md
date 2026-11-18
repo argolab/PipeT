@@ -30,23 +30,31 @@ We train on [SlimPajama-6B](https://huggingface.co/datasets/DKYoon/SlimPajama-6B
 
    This creates `data/slimpajama/train/`, `val/`, and `tokenizer_bpe1000.json`.
 
-2. Train a model:
+2. Train PipeT:
 
    ```bash
-   python -m pipet.train config=configs/slimpajama/pipet_r1.yaml
+   python -m pipet.train config=configs/slimpajama/pipet_4m.yaml
+   ```
+
+   The PipeT configs are the paper's: `pipet_4m`, `pipet_6m`, `pipet_15m`,
+   `pipet_30m`, `pipet_60m`, `pipet_100m` and `pipet_200m`, each trained on
+   about 20 tokens per parameter with 64 sequences per step.
+
+3. Train Transformer++:
+
+   ```bash
+   python -m pipet.train config=configs/slimpajama/transformer_pp_r1.yaml
    ```
 
    Choose `r1` through `r5` for increasing model sizes (about 6.5M to 100M
-   parameters). Both PipeT and Transformer++ configs are provided.
-   Base configs use a budget of 40 tokens per parameter.
-
-3. For a shorter run, resume from the checkpoint listed in its config header.
+   parameters). These configs use a budget of 40 tokens per parameter.
+   For a shorter run, resume from the checkpoint listed in its config header.
    For example, after the base run has saved step 6,348:
 
    ```bash
-   mkdir -p runs/pipet_r1_d10
-   cp runs/pipet_r1/checkpoint_step_6348.pt runs/pipet_r1_d10/
-   python -m pipet.train config=configs/slimpajama/pipet_r1_d10.yaml
+   mkdir -p runs/transformer_pp_r1_d10
+   cp runs/transformer_pp_r1/checkpoint_step_6348.pt runs/transformer_pp_r1_d10/
+   python -m pipet.train config=configs/slimpajama/transformer_pp_r1_d10.yaml
    ```
 
    Use a new destination directory. Keep the same GPU count and batch size as
@@ -58,11 +66,11 @@ We train on [SlimPajama-6B](https://huggingface.co/datasets/DKYoon/SlimPajama-6B
    `eval.freq` steps and at the end, using about `eval.tokens` tokens per GPU.
 
 For multiple GPUs, divide the config's `data.batch_size` by the GPU count to
-keep the same total batch size. For example, PipeT r5 uses 32 sequences per step:
+keep the same total batch size. For example, PipeT 100M uses 64 sequences per step:
 
 ```bash
 torchrun --nproc_per_node=4 -m pipet.train \
-    config=configs/slimpajama/pipet_r5.yaml data.batch_size=8
+    config=configs/slimpajama/pipet_100m.yaml data.batch_size=16
 ```
 
 ## Synthetic tasks
@@ -134,8 +142,12 @@ input sequence; predicted answers are not fed back into the model.
 - PipeT compiles groups of `model.chunk_size` steps on CUDA. The first pass
   can take longer. Set `model.compile_steps=false` to disable this.
 - `compile=true` compiles the whole model.
+- `model.readout_layer` is the layer at which PipeT predicts a token; the
+  previous token enters one layer below. The SlimPajama configs read out at
+  layer 1 (one layer) or 2; the synthetic configs at layer 1.
 - `precision=fp32`, `tf32`, or `bf16` controls training arithmetic. SlimPajama
-  and DenseGRU configs use `fp32`; synthetic PipeT and Transformer++ use `bf16`.
+  and DenseGRU configs use `fp32` (`tf32` for PipeT 200M); synthetic PipeT and
+  Transformer++ use `bf16`.
 
 ## Files
 

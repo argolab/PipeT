@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <meta
+      name="title"
+      content="Pipelined Transformers: Fast Autoregressive Generation Through Increased Parallelism"
+    />
+    <meta
+      name="description"
+      content="PipeT pipelines Transformer layers across token positions, decoding up to 4.6x faster with a 6-8x smaller KV cache while remaining autoregressive."
+    />
+    <meta
+      name="keywords"
+      content="Transformer, autoregressive decoding, pipelining, KV cache, language models, state tracking"
+    />
+    <!-- ANON:START -->
+    <meta name="robots" content="index, follow" />
+    <!-- ANON:REPLACE
+    <meta name="robots" content="noindex, nofollow" />
+    ANON:END -->
+
+    <meta property="og:type" content="article" />
+    <meta
+      property="og:title"
+      content="Pipelined Transformers: Fast Autoregressive Generation Through Increased Parallelism"
+    />
+    <meta
+      property="og:description"
+      content="PipeT pipelines Transformer layers across token positions, decoding up to 4.6x faster with a 6-8x smaller KV cache while remaining autoregressive."
+    />
+    <meta property="og:image" content="static/images/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Pipelined Transformers" />
+    <meta name="twitter:image" content="static/images/og-image.png" />
+
+    <meta
+      name="citation_title"
+      content="Pipelined Transformers: Fast Autoregressive Generation Through Increased Parallelism"
+    />
+    <!-- ANON:START -->
+    <meta name="citation_author" content="Wang, Tom" />
+    <meta name="citation_author" content="Sai Ganesh, Sriram" />
+    <meta name="citation_author" content="Eisner, Jason" />
+    <!-- ANON:REPLACE
+    ANON:END -->
+    <meta name="citation_publication_date" content="2026" />
+
+    <title>Pipelined Transformers (PipeT)</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>"
+    />
+
+    <link rel="stylesheet" href="static/css/bulma.min.css" />
+    <link rel="stylesheet" href="static/css/index.css" />
+    <link rel="stylesheet" href="static/css/bulma-carousel.min.css" />
+    <link rel="stylesheet" href="static/css/fontawesome.all.min.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <script
+      defer
+      src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"
+    ></script>
+    <script defer src="static/js/fontawesome.all.min.js"></script>
+    <script defer src="static/js/bulma-carousel.min.js"></script>
+    <script defer src="static/js/index.js"></script>
+    <script defer src="static/js/task-demos.js"></script>
+  </head>
+  <body>
+    <button
+      class="scroll-to-top"
+      onclick="scrollToTop()"
+      title="Scroll to top"
+      aria-label="Scroll to top"
+    >
+      <i class="fas fa-chevron-up"></i>
+    </button>
+
+    <main id="main-content">
+      <!-- Title -->
+      <section class="hero title-hero">
+        <div class="hero-body">
+          <div class="container is-max-desktop">
+            <div class="columns is-centered">
+              <div class="column has-text-centered">
+                <h1 class="title is-1 publication-title">
+                  Pipelined Transformers
+                </h1>
+                <h2 class="subtitle is-4">
+                  Fast Autoregressive Generation Through Increased Parallelism
+                </h2>
+                <!-- ANON:START -->
+                <div class="is-size-5 publication-authors">
+                  <!-- TODO: replace placeholder author URLs -->
+                  <span class="author-block"
+                    ><a href="#" target="_blank">Tom Wang</a>,</span
+                  >
+                  <span class="author-block"
+                    ><a href="https://www.sriram.io" target="_blank"
+                      >Sriram Sai Ganesh</a
+                    >,</span
+                  >
+                  <span class="author-block"
+                    ><a href="https://www.cs.jhu.edu/~jason/" target="_blank"
+                      >Jason Eisner</a
+                    ></span
+                  >
+                </div>
+                <div class="publication-affiliation">
+                  <a href="https://www.cs.jhu.edu/" target="_blank"> </a>
+                  <div class="is-size-6">Johns Hopkins University</div>
+                </div>
+                <!-- ANON:REPLACE
+                <div class="is-size-5 publication-authors">
+                  <span class="author-block">Anonymous Authors</span>
+                </div>
+                ANON:END -->
+                <div class="is-size-5 publication-authors">
+                  <span class="author-block">Accepted to ICLR 2027</span>
+                </div>
+
+                <div class="column has-text-centered">
+                  <div class="publication-links">
+                    <!-- TODO: replace placeholder arXiv and PDF URLs -->
+                    <span class="link-block">
+                      <a
+                        href="#"
+                        target="_blank"
+                        class="external-link button is-normal is-rounded is-dark"
+                      >
+                        <span class="icon"><i class="ai ai-arxiv"></i></span>
+                        <span>arXiv</span>
+                      </a>
+                    </span>
+                    <span class="link-block">
+                      <a
+                        href="#"
+                        target="_blank"
+                        class="external-link button is-normal is-rounded is-dark"
+                      >
+                        <span class="icon"
+                          ><i class="fas fa-file-pdf"></i
+                        ></span>
+                        <span>PDF</span>
+                      </a>
+                    </span>
+                    <!-- ANON:START -->
+                    <span class="link-block">
+                      <a
+                        href="https://github.com/argolab/pipet"
+                        target="_blank"
+                        class="external-link button is-normal is-rounded is-dark"
+                      >
+                        <span class="icon"><i class="fab fa-github"></i></span>
+                        <span>Code</span>
+                      </a>
+                    </span>
+                    <!-- ANON:REPLACE
+                    <span class="link-block" data-anon-code>
+                      <a
+                        href="__ANON_CODE_URL__"
+                        target="_blank"
+                        class="external-link button is-normal is-rounded is-dark"
+                      >
+                        <span class="icon"><i class="fas fa-code"></i></span>
+                        <span>Code</span>
+                      </a>
+                    </span>
+                    ANON:END -->
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Teaser -->
+      <section class="hero teaser">
+        <div class="container is-max-desktop">
+          <div class="hero-body">
+            <figure class="figure">
+              <div class="pipet-animation">
+                <iframe
+                  src="static/animation/pipet-architecture.html"
+                  title="Animation comparing a standard Transformer, which emits one token every L timesteps, with PipeT, which advances every stream at once and emits a token every timestep. Use the slider to scrub through the timesteps, and hover or use the arrow keys on a hidden state to see what it attends to."
+                ></iframe>
+              </div>
+            </figure>
+            <h2 class="subtitle has-text-centered">
+              A standard Transformer (top) finishes one token before starting
+              the next. <b><span class="small-caps">PipeT</span></b> (bottom) works on many tokens at once, each
+              at a different layer. A token enters at layer &ell;<sub>in</sub>
+              and its next-token prediction comes out at &ell;<sub>out</sub>,
+              so <span class="small-caps">PipeT</span> emits one token per timestep.
+            </h2>
+          </div>
+        </div>
+      </section>
+
+      <!-- Abstract -->
+      <section class="section hero is-light">
+        <div class="container is-max-desktop">
+          <div class="columns is-centered has-text-centered">
+            <div class="column is-four-fifths">
+              <h2 class="title is-3">Abstract</h2>
+              <div class="content has-text-justified">
+                <p>
+                  Transformers are slow at generating text. Each token must be
+                  <em>fully</em> generated <em>before</em> work starts on the
+                  next token. Diffusion models break this serial decoding
+                  bottleneck, but they are non-autoregressive latent-variable
+                  models. We propose <span class="small-caps">PipeT</span>, a <em>pipelined</em> architecture
+                  that remains autoregressive and simple to train. Tokens are
+                  decoded in parallel while attending to one another
+                  bidirectionally, as in diffusion, but token <i>i</i>+1 is
+                  slightly delayed with respect to token <i>i</i>, so it can
+                  depend autoregressively on token <i>i</i> and all previous
+                  tokens. This architecture decodes faster than a standard
+                  Transformer and reduces KV cache size. Although pretraining
+                  and prompt prefilling are slower than in a standard
+                  Transformer, this tradeoff may be worth it if generation is a
+                  bottleneck, as when generating code or long reasoning or
+                  action traces (including during RL training), or if real-time
+                  responses are required.
+                </p>
+                <p>
+                  We evaluate models with 4M&ndash;200M parameters trained on
+                  the SlimPajama-6B subset using Chinchilla-style token budgets.
+                  At 100M parameters on an H100 GPU, a 3-layer <span class="small-caps">PipeT</span> matches the
+                  test loss of a 4-layer standard Transformer of the same size
+                  while decoding 1.8&times; faster with a 3.1&times; smaller KV
+                  cache. It nearly matches a 16-layer standard Transformer (the
+                  best depth we evaluated at this budget), with only 0.0228 bpb
+                  (1.86%) higher test loss, while decoding 4.4&times; faster
+                  with a 6.3&times; smaller KV cache. Increasing the batch size
+                  from 8 to a more realistic 128 (at sequence length 512), <span class="small-caps">PipeT</span>
+                  still decodes 3.51&times; faster, though prefill and training
+                  are still 1.8&times; and 2.1&times; slower. Freely generated
+                  text also retains quality, as measured by estimated KL
+                  divergence to three 7&ndash;8B reference language models, with
+                  <span class="small-caps">PipeT</span>'s estimates only 0.0037&ndash;0.0051 bits per byte
+                  (1.1&ndash;2.5%) higher than the 16-layer Transformer's.
+                  Finally, <span class="small-caps">PipeT</span> is formally more expressive than both
+                  Transformers and recurrent models, and thus learns certain
+                  artificial tasks that they do not.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Method -->
+      <section class="section">
+        <div class="container is-max-desktop">
+          <h2 class="title is-3">How it works</h2>
+          <div class="content">
+            <p>
+              Like a pipelined CPU, <span class="small-caps">PipeT</span> starts the next token before the
+              current one is done: it computes layer 1 of token 9 together with
+              layer 2 of token 8, layer 3 of token 7, and so on. To allow this
+              overlap, token input and prediction move to
+              <b>intermediate layers</b>. Each residual stream goes through four
+              stages:
+            </p>
+            <ul>
+              <li>
+                <b>Nascent</b>: starts from a learned vector, before its token
+                is known.
+              </li>
+              <li>
+                <b>Active</b>: receives its token at &ell;<sub>in</sub> and
+                predicts the next token at &ell;<sub>out</sub>.
+              </li>
+              <li>
+                <b>Committed</b>: keeps refining itself using later tokens.
+              </li>
+              <li>
+                <b>Finalized</b>: at layer <i>L</i> it stops and keeps a single
+                KV pair.
+              </li>
+            </ul>
+            <p>
+              <b>Mixed-layer attention:</b> each update attends to the highest
+              available layer of every stream. No future token is visible when
+              predicting, so training is ordinary teacher-forced next-token
+              prediction.
+            </p>
+          </div>
+          <figure class="figure">
+            <img
+              src="static/images/figure_final_std_trans.png"
+              alt="Standard Transformer computation graph"
+              loading="lazy"
+            />
+            <figcaption>
+              For comparison: a standard Transformer advances one stream per
+              timestep and emits a token once every <i>L</i> timesteps.
+            </figcaption>
+          </figure>
+
+          <div class="columns is-multiline">
+            <div class="column is-half">
+              <div class="box property-box">
+                <h3 class="title is-5">
+                  <i class="fas fa-bolt"></i> Faster decoding
+                </h3>
+                <p>
+                  <i>L</i> streams update in parallel against the same KV
+                  history, giving about <i>L</i>&times; higher arithmetic
+                  intensity.
+                </p>
+              </div>
+            </div>
+            <div class="column is-half">
+              <div class="box property-box">
+                <h3 class="title is-5">
+                  <i class="fas fa-memory"></i> Smaller KV cache
+                </h3>
+                <p>
+                  Each finalized stream keeps one KV pair instead of one per
+                  layer: about <i>L</i>&times; less memory.
+                </p>
+              </div>
+            </div>
+            <div class="column is-half">
+              <div class="box property-box">
+                <h3 class="title is-5">
+                  <i class="fas fa-redo"></i> Recurrent expressivity
+                </h3>
+                <p>
+                  Streams can attend to earlier streams at the same layer, so
+                  computation depth grows with sequence length, as in an RNN.
+                </p>
+              </div>
+            </div>
+            <div class="column is-half">
+              <div class="box property-box">
+                <h3 class="title is-5">
+                  <i class="fas fa-hourglass-half"></i> Slower training and prefill
+                </h3>
+                <p>
+                  Training and prefill can no longer parallelize over positions,
+                  only over layers.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main results -->
+      <section class="section hero is-light">
+        <div class="container is-max-desktop">
+          <h2 class="title is-3">Quality vs. efficiency</h2>
+          <div class="content">
+            <p>
+              At each budget from 4M to 200M parameters, we compare one
+              <span class="small-caps">PipeT</span> model (&#9733;) with a depth&ndash;width sweep of
+              Transformer++ baselines (&#9679;). Lower and further left is
+              better.
+            </p>
+          </div>
+          <div class="columns">
+            <div class="column">
+              <figure class="figure">
+                <img
+                  src="static/images/quality-latency.png"
+                  alt="Test loss vs decoding time per token"
+                  loading="lazy"
+                />
+                <figcaption>Test loss vs. decoding time per token.</figcaption>
+              </figure>
+            </div>
+            <div class="column">
+              <figure class="figure">
+                <img
+                  src="static/images/quality-kv-cache.png"
+                  alt="Test loss vs KV-cache memory"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Test loss vs. KV-cache memory (512 decoding steps).
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+          <table class="table is-fullwidth is-striped stat-table">
+            <thead>
+              <tr>
+                <th>Budget</th>
+                <th>vs. Transformer++</th>
+                <th>Speedup</th>
+                <th>KV cache</th>
+                <th>Loss gap (bpb)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>100M</td>
+                <td>4-layer (same loss)</td>
+                <td>1.8&times;</td>
+                <td>3.1&times; smaller</td>
+                <td>matched</td>
+              </tr>
+              <tr>
+                <td>100M</td>
+                <td>16-layer (best loss)</td>
+                <td>4.4&times;</td>
+                <td>6.3&times; smaller</td>
+                <td>+0.0228 (1.86%)</td>
+              </tr>
+              <tr>
+                <td>200M</td>
+                <td>24-layer (best loss)</td>
+                <td>4.6&times;</td>
+                <td>7.6&times; smaller</td>
+                <td>+0.0355 (3.15%)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Synthetic tasks -->
+      <section class="section">
+        <div class="container is-max-desktop">
+          <h2 class="title is-3">State tracking and recall</h2>
+          <div class="content">
+            <p>
+              We compare <span class="small-caps">PipeT</span> with Transformer++, Mamba-2 and an RNN on two
+              tasks. Because <span class="small-caps">PipeT</span> is recurrent like the RNN, it tracks the
+              state of permutation word problems (S<sub>3</sub>, S<sub>5</sub>). On
+              S<sub>5</sub>, Transformer++ and Mamba-2 fall to chance within 10
+              permutations, while <span class="small-caps">PipeT</span> tracks the state through the training
+              length (shaded) and past the training length. On multi-query
+              associative recall (MQAR), <span class="small-caps">PipeT</span> matches Transformer++ and the RNN
+              collapses. <span class="small-caps">PipeT</span> is the only one of the four models that does well
+              on both tasks.
+            </p>
+          </div>
+          <div class="box task-demos">
+            <div class="demo-options">
+              <div class="choice" role="radiogroup" aria-label="Task">
+                <label><input type="radio" name="task-demo" value="perm" checked />Permutation word problem</label>
+                <label><input type="radio" name="task-demo" value="recall" />Associative recall</label>
+              </div>
+            </div>
+
+            <div class="task-demo" id="perm-demo">
+              <p>
+                Each input token is a permutation of <i>k</i> positions, an
+                element of the symmetric group S<sub><i>k</i></sub>. After every
+                token, the model must output the running composition: the one
+                permutation equal to applying all the tokens so far in order.
+                Each position holds a coloured ball, so the running composition
+                appears as the current order of the balls.
+              </p>
+              <div class="player" id="perm-player"></div>
+              <div class="demo-options">
+                <div class="choice" role="radiogroup" aria-label="Number of balls">
+                  <label><input type="radio" name="perm-k" value="3" />3 balls</label>
+                  <label><input type="radio" name="perm-k" value="5" checked />5 balls</label>
+                </div>
+                <button type="button" class="button is-small is-light" id="perm-new">
+                  New sequence
+                </button>
+              </div>
+              <div class="demo-scroll">
+                <svg
+                  id="perm-svg"
+                  class="demo-svg"
+                  role="img"
+                  aria-label="Animation: permutation tokens are read one at a time, and each one moves the coloured balls to new slots."
+                ></svg>
+              </div>
+              <p id="perm-readout"></p>
+              <details class="demo-hint">
+                <summary>Controls and data sources</summary>
+                <p>
+                  Press play or drag the slider; pause, then hover over a ball to
+                  follow its path. The bar under each answer shows how often the model is
+                  correct: the share of 1000 test sequences that the best of five
+                  training runs gets right at that position. The numbers come
+                  from the data behind the figures below, and each answer drawn
+                  is the more common outcome at that position. The sequence drawn
+                  is randomly generated and does not come from the test set.
+                </p>
+              </details>
+              <div id="perm-note"></div>
+            </div>
+
+            <div class="task-demo" id="recall-demo">
+              <p>
+                Each sequence starts with <i>D</i> key&ndash;value pairs, the
+                stored associations. After a block of padding tokens, each
+                stored key appears again as a query, in a different order, and
+                the model must predict the value associated with that key. Keys
+                are drawn as letters and values as numbers; in the dataset, each
+                is an arbitrary token.
+              </p>
+              <div class="player" id="recall-player"></div>
+              <div class="demo-options">
+                <div class="choice" role="radiogroup" aria-label="Model">
+                  <label><input type="radio" name="recall-mode" value="rnn" checked />RNN</label>
+                  <label><input type="radio" name="recall-mode" value="attention" /><span>Transformer / <span class="small-caps">PipeT</span></span></label>
+                </div>
+                <div class="choice" role="radiogroup" aria-label="Number of stored pairs">
+                  <label><input type="radio" name="recall-d" value="4" />4 pairs</label>
+                  <label><input type="radio" name="recall-d" value="8" checked />8 pairs</label>
+                </div>
+                <button type="button" class="button is-small is-light" id="recall-new">
+                  New example
+                </button>
+              </div>
+              <div class="demo-scroll">
+                <svg
+                  id="recall-svg"
+                  class="demo-svg"
+                  role="img"
+                  aria-label="Animation: the model reads key-value pairs, then answers a query for each key."
+                ></svg>
+              </div>
+              <details class="demo-hint">
+                <summary>Controls and data sources</summary>
+                <p>
+                  The bar under each answer shows how often the model is
+                  correct; a full bar means always correct. Each pass shows one
+                  model, then switches to the other. The sequences are test
+                  examples from the paper's dataset; each is 256 tokens long,
+                  and the padding tokens between the queries are not drawn. The
+                  answers and bars illustrate the accuracy in the figure below;
+                  no model runs in this page.
+                </p>
+              </details>
+              <p id="recall-note"></p>
+            </div>
+          </div>
+          <div class="columns">
+            <div class="column">
+              <figure class="figure">
+                <img
+                  src="static/images/parity_vs_state_max_s3_extended_v3.png"
+                  alt="S3 word problem accuracy"
+                  loading="lazy"
+                />
+                <figcaption>S<sub>3</sub> word problem.</figcaption>
+              </figure>
+            </div>
+            <div class="column">
+              <figure class="figure">
+                <img
+                  src="static/images/parity_vs_state_max_s5_extended_v3.png"
+                  alt="S5 word problem accuracy"
+                  loading="lazy"
+                />
+                <figcaption>S<sub>5</sub> word problem.</figcaption>
+              </figure>
+            </div>
+            <div class="column">
+              <figure class="figure">
+                <img
+                  src="static/images/recall_capacity_L256_V128_max_v3.png"
+                  alt="Multi-query associative recall accuracy"
+                  loading="lazy"
+                />
+                <figcaption>Multi-query associative recall.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- More results -->
+      <section class="hero is-small is-light">
+        <div class="hero-body">
+          <div class="container is-max-desktop">
+            <h2 class="title is-3">More results</h2>
+            <div id="results-carousel" class="carousel results-carousel">
+              <div class="item">
+                <img
+                  src="static/images/depth-scaling.png"
+                  alt="Depth-width sweep"
+                  loading="lazy"
+                />
+                <h2 class="subtitle has-text-centered">
+                  The architecture search favors shallow, wide <span class="small-caps">PipeT</span> models (L =
+                  2&ndash;3).
+                </h2>
+              </div>
+              <div class="item">
+                <img
+                  src="static/images/schedule-ablation.png"
+                  alt="Input and output layer placement sweep"
+                  loading="lazy"
+                />
+                <h2 class="subtitle has-text-centered">
+                  Sweep over input/output layer placement.
+                </h2>
+              </div>
+              <div class="item">
+                <img
+                  src="static/images/recipe-law.png"
+                  alt="Scaling law along the recipe"
+                  loading="lazy"
+                />
+                <h2 class="subtitle has-text-centered">
+                  A power law fitted to the 4M&ndash;100M models predicts the
+                  loss of the held-out 200M model to within 0.0002 bpb.
+                </h2>
+              </div>
+              <div class="item">
+                <img
+                  src="static/images/stalling_comparison.png"
+                  alt="Stalling schedules"
+                  loading="lazy"
+                />
+                <h2 class="subtitle has-text-centered">
+                  Stalling: a gap &tau; = &ell;<sub>out</sub> &minus; &ell;<sub
+                    >in</sub
+                  >
+                  &gt; 1 trades speed for sequential depth.
+                </h2>
+              </div>
+              <div class="item">
+                <img
+                  src="static/images/quality-latency-stall.png"
+                  alt="Quality vs latency with stalling"
+                  loading="lazy"
+                />
+                <h2 class="subtitle has-text-centered">
+                  At 30M parameters, <span class="small-caps">PipeT</span> with &tau; = 3&ndash;5 beats the
+                  lowest-loss Transformer in test loss, decoding time per token
+                  and KV-cache memory.
+                </h2>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Limitations -->
+      <!-- <section class="section">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">Limitations</h2>
+      <div class="content">
+        <ul>
+          <li>Training is slower than a standard Transformer (3&ndash;10&times; in our unoptimized implementation).</li>
+          <li>Evaluated only at 4M&ndash;200M parameters, on test loss; no downstream or free-running generation evaluation yet.</li>
+          <li>The loss gap to the best Transformer grows from 100M to 200M.</li>
+        </ul>
+      </div>
+    </div>
+  </section> -->
+
+      <!-- BibTeX -->
+      <section class="section" id="BibTeX">
+        <div class="container is-max-desktop content">
+          <div class="bibtex-header">
+            <h2 class="title">BibTeX</h2>
+            <button
+              class="copy-bibtex-btn"
+              onclick="copyBibTeX()"
+              title="Copy BibTeX to clipboard"
+            >
+              <i class="fas fa-copy"></i>
+              <span class="copy-text">Copy</span>
+            </button>
+          </div>
+          <!-- TODO: replace with final citation -->
+          <pre id="bibtex-code"><code>@article{pipet2026,
+  title={Pipelined Transformers: Fast Autoregressive Generation Through Increased Parallelism},
+<!-- ANON:START -->  author={Wang, Tom and Sai Ganesh, Sriram and Eisner, Jason},
+<!-- ANON:REPLACE  author={Anonymous},
+ANON:END -->  year={2026}
+}</code></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="columns is-centered">
+          <div class="column is-8">
+            <div class="content">
+              <p>
+                This page was built using the
+                <a
+                  href="https://github.com/eliahuhorwitz/Academic-project-page-template"
+                  target="_blank"
+                  >Academic Project Page Template</a
+                >
+                which was adopted from the
+                <a href="https://nerfies.github.io" target="_blank">Nerfies</a>
+                project page. This website is licensed under a
+                <a
+                  rel="license"
+                  href="http://creativecommons.org/licenses/by-sa/4.0/"
+                  target="_blank"
+                  >Creative Commons Attribution-ShareAlike 4.0 International
+                  License</a
+                >.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

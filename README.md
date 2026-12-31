@@ -1,6 +1,8 @@
 # PipeT
 
-Code for the paper: "Pipelined Transformers: Autoregressive Generation with Increased Parallelism".
+Code for the paper: "Pipelined Transformers: Fast Autoregressive Generation Through Increased Parallelism".
+Project website: https://argolab.github.io/pipet/
+
 We release an implementation of the Pipelined Transformer (PipeT) and comparisons with Transformer++ and DenseGRU.
 Experiments cover language modeling, key/value recall (MQAR) and permutation composition.
 
